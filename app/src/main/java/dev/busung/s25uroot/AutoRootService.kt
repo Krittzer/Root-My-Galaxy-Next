@@ -275,6 +275,16 @@ class AutoRootService : Service() {
                 "Root on boot gave up after ${GATE_LIMIT_MILLIS / 1000} s without finishing",
             )
             finish(getString(R.string.autoroot_failed, getString(R.string.autoroot_timed_out)))
+        } catch (cancelled: CancellationException) {
+            // Teardown, not failure. When the run has already completed and the service
+            // stops itself (stopForeground/stopSelf -> onDestroy -> scope cancel), the
+            // cancellation lands here while the coroutine is still suspended and used to
+            // be logged - and notified - as "Root on boot failed: Job was cancelled"
+            // seconds after the success notification, implying a failure that never
+            // happened. Cancellation is control flow: log it neutrally and let the
+            // coroutine machinery treat it as such.
+            AppLog.info(AppLogTags.BOOT, "Root on boot gate cancelled (service teardown or stop)")
+            throw cancelled
         } catch (error: Throwable) {
             val detail = error.message ?: error.javaClass.simpleName
             AppLog.error(AppLogTags.BOOT, "Root on boot failed: $detail", error)
@@ -628,6 +638,12 @@ class AutoRootService : Service() {
                 "Universal retry gave up after ${GATE_LIMIT_MILLIS / 1000} s without finishing",
             )
             finish(getString(R.string.autoroot_failed, getString(R.string.autoroot_timed_out)))
+        } catch (cancelled: CancellationException) {
+            // Same teardown-vs-failure distinction as the gate: the retry job is
+            // cancelled on service stop, and after a completed run that used to be
+            // reported as a retry failure.
+            AppLog.info(AppLogTags.BOOT, "Universal retry cancelled (service teardown or stop)")
+            throw cancelled
         } catch (error: Throwable) {
             val detail = error.message ?: error.javaClass.simpleName
             AppLog.error(AppLogTags.BOOT, "Universal retry failed: $detail", error)
