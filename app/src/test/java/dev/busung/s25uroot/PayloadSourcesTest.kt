@@ -14,7 +14,7 @@ class PayloadSourcesTest {
     @Test
     fun defaultSourceIsUsable() {
         assertTrue(ours.enabled)
-        assertEquals("rushiranpise/Root-My-Galaxy-Payloads@main", ours.id)
+        assertEquals("Krittzer/rmg-payloads-e1s-dzf2@main", ours.id)
     }
 
     @Test
